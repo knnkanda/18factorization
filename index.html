@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>因数分解ナンプレ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --ink:#1a1a1a;
+        --ink-soft:#444;
+        --paper:#ffffff;
+        --line:#1a1a1a;
+        --line-thin:#b9b9b9;
+        --hint-bg:#f2efe6;
+        --given-bg:#ececec;
+        --sel-bg:#fff3b0;
+        --sel-line:#d9a400;
+        --ok-bg:#d9f2dc;
+        --ok-ink:#146c2e;
+        --ng-bg:#fbdcdc;
+        --ng-ink:#a31616;
+        --ans-ink:#2050a0;
+        --accent:#b3541e;
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0;
+        background:var(--paper);
+        color:var(--ink);
+        font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+        line-height:1.7;
+      }
+      button{ min-height:2.75rem; font-family:inherit; cursor:pointer; }
+
+      .wrap{ max-width:760px; margin:0 auto; padding:28px 18px 64px; }
+
+      header{ border-bottom:3px solid var(--ink); padding-bottom:18px; margin-bottom:22px; }
+      h1{
+        font-family:"Noto Serif JP",serif;
+        font-size:clamp(1.9rem,6vw,2.7rem);
+        font-weight:900;
+        margin:0 0 6px;
+        letter-spacing:.02em;
+      }
+      h1 .times{ color:var(--accent); }
+      .lead{ margin:0; font-size:1rem; color:var(--ink-soft); }
+
+      .rules{
+        border:1.5px solid var(--ink);
+        padding:16px 18px 8px;
+        margin-bottom:14px;
+        background:#fcfcf9;
+      }
+      .rules h2{ font-size:1.05rem; margin:0 0 8px; font-weight:900; }
+      .rules ul{ margin:0 0 10px; padding-left:1.3em; }
+      .rules li{ margin-bottom:4px; font-size:.95rem; }
+      .rules b{ font-weight:700; }
+
+      .hint-table{
+        width:100%;
+        border-collapse:collapse;
+        margin:0 0 34px;
+        font-size:.95rem;
+      }
+      .hint-table th,.hint-table td{
+        border:1px solid var(--line-thin);
+        padding:7px 10px;
+        text-align:left;
+        vertical-align:top;
+      }
+      .hint-table th{ background:var(--hint-bg); font-weight:700; white-space:nowrap; width:7.5em; }
+      .hint-table td{ color:var(--ink-soft); }
+
+      section.puzzle{ margin-bottom:52px; }
+      .puzzle-head{
+        display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+        border-bottom:2px solid var(--ink);
+        padding-bottom:6px; margin-bottom:6px;
+      }
+      .puzzle-head h2{
+        font-family:"Noto Serif JP",serif;
+        font-size:1.5rem; font-weight:900; margin:0;
+      }
+      .puzzle-head .size{
+        font-weight:700; font-size:.95rem;
+        border:1.5px solid var(--ink); padding:1px 10px; border-radius:999px;
+      }
+      .puzzle-note{ margin:6px 0 14px; font-size:.92rem; color:var(--ink-soft); }
+
+      .board{
+        display:grid;
+        margin:0 auto;
+        border:3px solid var(--line);
+        background:#fff;
+        user-select:none;
+        -webkit-user-select:none;
+        touch-action:manipulation;
+      }
+      .board.s4{ grid-template-columns:repeat(4,minmax(0,1fr)); max-width:400px; }
+      .board.s6{ grid-template-columns:repeat(6,minmax(0,1fr)); max-width:520px; }
+      .board.s9{ grid-template-columns:repeat(9,minmax(0,1fr)); max-width:620px; }
+
+      .cell{
+        aspect-ratio:1/1;
+        min-width:0;
+        display:flex; align-items:center; justify-content:center;
+        border-right:1px solid var(--line-thin);
+        border-bottom:1px solid var(--line-thin);
+        font-weight:700;
+        position:relative;
+        text-align:center;
+        padding:2px;
+      }
+      .board.s4 .cell{ font-size:1.7rem; }
+      .board.s6 .cell{ font-size:1.45rem; }
+      .board.s9 .cell{ font-size:1.3rem; }
+      /* block borders */
+      .cell.br{ border-right:2.5px solid var(--line); }
+      .cell.bb{ border-bottom:2.5px solid var(--line); }
+      .cell.last-col{ border-right:none; }
+      .cell.last-row{ border-bottom:none; }
+
+      .cell.hint{ background:var(--hint-bg); color:var(--ink); cursor:default; }
+      .cell.hint .hint-text{ line-height:1.25; font-weight:700; }
+      .board.s4 .hint-text{ font-size:1.05rem; }
+      .board.s6 .hint-text{ font-size:.92rem; }
+      .board.s9 .hint-text{ font-size:.82rem; }
+      .board.s4 .hint-text.long{ font-size:.88rem; }
+      .board.s6 .hint-text.long{ font-size:.78rem; }
+      .board.s9 .hint-text.long{ font-size:.7rem; }
+      .cell.hint.expr .hint-text{ font-size:1.25rem; letter-spacing:.02em; }
+      .board.s6 .cell.hint.expr .hint-text{ font-size:1.05rem; }
+      .board.s9 .cell.hint.expr .hint-text{ font-size:.95rem; }
+      .board.s9 .cell.hint.expr .hint-text.long{ font-size:.78rem; letter-spacing:0; white-space:nowrap; }
+
+      .cell.given{ background:var(--given-bg); cursor:default; }
+
+      .cell.play{ cursor:pointer; background:#fff; }
+      .cell.play:hover{ background:#fafafa; }
+      .cell.play.selected{
+        background:var(--sel-bg);
+        box-shadow:inset 0 0 0 3px var(--sel-line);
+        z-index:1;
+      }
+      .cell.play .val{ pointer-events:none; }
+      .cell.play.ok{ background:var(--ok-bg); color:var(--ok-ink); }
+      .cell.play.ng{ background:var(--ng-bg); color:var(--ng-ink); }
+      .cell.play.showing-answer{ color:var(--ans-ink); }
+
+      .pad{
+        display:flex; flex-wrap:wrap; gap:8px; justify-content:center;
+        margin:16px auto 0; max-width:520px;
+      }
+      .pad.wide{ max-width:620px; }
+      .pad button{
+        flex:1 1 0;
+        min-width:44px; min-height:52px;
+        font-size:1.3rem; font-weight:700;
+        background:#fff; color:var(--ink);
+        border:2px solid var(--ink); border-radius:8px;
+      }
+      .pad button:active{ background:var(--sel-bg); }
+      .pad button.erase{ flex:0 0 auto; padding:0 16px; font-size:1rem; }
+
+      .controls{
+        display:flex; flex-wrap:wrap; gap:10px; justify-content:center;
+        margin-top:14px;
+      }
+      .controls button{
+        padding:8px 20px;
+        font-size:1rem; font-weight:700;
+        border-radius:8px;
+        border:2px solid var(--ink);
+        background:#fff; color:var(--ink);
+      }
+      .controls button.primary{ background:var(--ink); color:#fff; }
+      .controls button:active{ opacity:.75; }
+      .controls button[aria-pressed="true"]{ background:var(--ans-ink); border-color:var(--ans-ink); color:#fff; }
+
+      .result{
+        min-height:1.8em;
+        text-align:center;
+        font-weight:700;
+        margin-top:12px;
+        font-size:1.02rem;
+      }
+      .result.good{ color:var(--ok-ink); }
+      .result.part{ color:var(--ink-soft); }
+
+      footer{
+        border-top:1.5px solid var(--line-thin);
+        padding-top:14px;
+        font-size:.88rem; color:var(--ink-soft);
+      }
+      footer p{ margin:0 0 6px; }
+
+      @media (max-width:480px){
+        .board.s4 .cell{ font-size:1.45rem; }
+        .board.s6 .cell{ font-size:1.15rem; }
+        .board.s9 .cell{ font-size:1.05rem; }
+        .board.s4 .hint-text{ font-size:.92rem; }
+        .board.s6 .hint-text{ font-size:.8rem; }
+        .board.s9 .hint-text{ font-size:.64rem; overflow-wrap:anywhere; }
+        .board.s4 .hint-text.long{ font-size:.76rem; }
+        .board.s6 .hint-text.long{ font-size:.66rem; }
+        .board.s9 .hint-text.long{ font-size:.55rem; }
+        .cell.hint.expr .hint-text{ font-size:1.1rem; }
+        .board.s6 .cell.hint.expr .hint-text{ font-size:.92rem; }
+        .board.s9 .cell.hint.expr .hint-text{ font-size:.8rem; }
+        .board.s9 .cell.hint.expr .hint-text.long{ font-size:.58rem; }
+        .pad button{ min-height:48px; font-size:1.15rem; }
+      }
+
+      @media print{
+        .pad,.controls,.result{ display:none !important; }
+        .wrap{ padding:10px; max-width:none; }
+        section.puzzle{ page-break-inside:avoid; margin-bottom:36px; }
+        .cell.play.selected{ background:#fff; box-shadow:none; }
+        .cell.play.ok,.cell.play.ng{ background:#fff; color:var(--ink); }
+        body{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>因数分解ナンプレ</h1>
+        <p class="lead">数字の代わりに「式」や「性質」がヒントになるナンプレです。素因数分解と因数分解の目で、盤面を読み解いてください。</p>
+      </header>
+
+      <div class="rules">
+        <h2>ルール</h2>
+        <ul>
+          <li>ふつうのナンプレと同じく、<b>各行・各列・各ブロック</b>に、1からそのサイズまでの数字が1つずつ入ります。</li>
+          <li>色のついたマスは<b>ヒントのマス</b>で、書かれた式や性質に合う数字が入ります（このマスは変更できません）。</li>
+          <li>白いマスをタップして選び、下の数字ボタンで数字を入れます。</li>
+          <li>4×4のブロックは2×2、6×6のブロックは2行×3列、9×9のブロックは3×3です（太線で区切られています）。</li>
+        </ul>
+      </div>
+
+      <table class="hint-table" aria-label="ヒントの読み方">
+        <tr><th>2×2</th><td>2×2＝4 のこと。素因数分解を逆向きに読むと、このマスには <b>4</b> が入ります。</td></tr>
+        <tr><th>2×3</th><td>2×3＝6 のこと。このマスには <b>6</b> が入ります。</td></tr>
+        <tr><th>2×2×2</th><td>2×2×2＝8 のこと。問題4（9×9）に出てきます。このマスには <b>8</b> が入ります。</td></tr>
+        <tr><th>3×3</th><td>3×3＝9 のこと。問題4（9×9）に出てきます。このマスには <b>9</b> が入ります。</td></tr>
+        <tr><th>素数</th><td>素数（2、3、5、…）のどれかが入ります。</td></tr>
+        <tr><th>合成数</th><td>1でも素数でもない数（4、6、8、9）のどれかが入ります。問題3から出てきます。</td></tr>
+        <tr><th>平方数</th><td>同じ数を2回かけた数（1、4、9）のどれかが入ります。問題3から出てきます。</td></tr>
+        <tr><th>奇数</th><td>奇数（1、3、5、…）のどれかが入ります。</td></tr>
+        <tr><th>2の倍数</th><td>2の倍数（2、4、6、…）のどれかが入ります。</td></tr>
+        <tr><th>3の倍数</th><td>3の倍数（3、6、…）のどれかが入ります。</td></tr>
+        <tr><th>5の倍数</th><td>問題4（9×9）では、5の倍数は <b>5</b> だけです。</td></tr>
+        <tr><th>7の倍数</th><td>問題4（9×9）では、7の倍数は <b>7</b> だけです。</td></tr>
+      </table>
+
+      <section class="puzzle" id="puzzle4">
+        <div class="puzzle-head">
+          <h2>問題1</h2>
+          <span class="size">4 × 4</span>
+        </div>
+        <p class="puzzle-note">まずはウォーミングアップ。『2×2』のマスから決めていくと、糸口がつかめます。</p>
+        <div class="board s4" id="board4" role="grid" aria-label="4×4パズル"></div>
+        <div class="pad" id="pad4" aria-label="数字入力（4×4）"></div>
+        <div class="controls">
+          <button type="button" class="primary" id="check4">こたえあわせ</button>
+          <button type="button" id="answer4" aria-pressed="false">こたえを見る</button>
+          <button type="button" id="reset4">リセット</button>
+        </div>
+        <p class="result" id="result4" aria-live="polite"></p>
+      </section>
+
+      <section class="puzzle" id="puzzle6">
+        <div class="puzzle-head">
+          <h2>問題2</h2>
+          <span class="size">6 × 6</span>
+        </div>
+        <p class="puzzle-note">本番はこちら。ヒントは少なめですが、行・列・ブロックを組み合わせれば必ず1通りに決まります。</p>
+        <div class="board s6" id="board6" role="grid" aria-label="6×6パズル"></div>
+        <div class="pad" id="pad6" aria-label="数字入力（6×6）"></div>
+        <div class="controls">
+          <button type="button" class="primary" id="check6">こたえあわせ</button>
+          <button type="button" id="answer6" aria-pressed="false">こたえを見る</button>
+          <button type="button" id="reset6">リセット</button>
+        </div>
+        <p class="result" id="result6" aria-live="polite"></p>
+      </section>
+
+      <section class="puzzle" id="puzzle6b">
+        <div class="puzzle-head">
+          <h2>問題3</h2>
+          <span class="size">6 × 6 応用</span>
+        </div>
+        <p class="puzzle-note">『合成数』と『平方数』が新しく登場します。1でも素数でもない数、同じ数を2回かけた数、という目で候補をしぼってください。</p>
+        <div class="board s6" id="board6b" role="grid" aria-label="6×6応用パズル"></div>
+        <div class="pad" id="pad6b" aria-label="数字入力（6×6応用）"></div>
+        <div class="controls">
+          <button type="button" class="primary" id="check6b">こたえあわせ</button>
+          <button type="button" id="answer6b" aria-pressed="false">こたえを見る</button>
+          <button type="button" id="reset6b">リセット</button>
+        </div>
+        <p class="result" id="result6b" aria-live="polite"></p>
+      </section>
+
+      <section class="puzzle" id="puzzle9">
+        <div class="puzzle-head">
+          <h2>問題4</h2>
+          <span class="size">9 × 9 本格</span>
+        </div>
+        <p class="puzzle-note">いよいよ9×9。『2×2×2』『3×3』まで出てきます。式で決まるマスを足がかりに、行・列・ブロックを丁寧に消し込んでいきましょう。</p>
+        <div class="board s9" id="board9" role="grid" aria-label="9×9パズル"></div>
+        <div class="pad wide" id="pad9" aria-label="数字入力（9×9）"></div>
+        <div class="controls">
+          <button type="button" class="primary" id="check9">こたえあわせ</button>
+          <button type="button" id="answer9" aria-pressed="false">こたえを見る</button>
+          <button type="button" id="reset9">リセット</button>
+        </div>
+        <p class="result" id="result9" aria-live="polite"></p>
+      </section>
+
+      <footer>
+        <p>考え方のコツ：式のヒント（2×2、2×3、2×2×2、3×3）と、9×9の『5の倍数』『7の倍数』は数字がその場で決まります。性質のヒント（素数・合成数・平方数・奇数・倍数）は候補をしぼる手がかりです。決まったマスから、同じ行・列・ブロックの候補を消していきましょう。</p>
+        <p>印刷すると、そのままワークシートとして使えます。</p>
+      </footer>
+    </div>
+
+    <script>
+      // ヒントの種類: expr=式（数字が確定）, prop=性質, given=最初から入っている数字, null=空きマス
+      var PUZZLES = {
+        p4: {
+          size: 4, blockRows: 2, blockCols: 2,
+          boardId: 'board4', padId: 'pad4',
+          checkId: 'check4', answerId: 'answer4', resetId: 'reset4', resultId: 'result4',
+          hints: [
+            [null,            {t:'prop', s:'奇数'},   {t:'prop', s:'素数'},   {t:'expr', s:'2×2'}],
+            [{t:'prop', s:'素数'}, null,               null,                  null],
+            [null,            {t:'prop', s:'素数'},   {t:'prop', s:'2の倍数'}, null],
+            [null,            {t:'given', s:'1'},      null,                  {t:'prop', s:'素数'}]
+          ],
+          solution: [
+            [1,3,2,4],
+            [2,4,1,3],
+            [3,2,4,1],
+            [4,1,3,2]
+          ]
+        },
+        p6: {
+          size: 6, blockRows: 2, blockCols: 3,
+          boardId: 'board6', padId: 'pad6',
+          checkId: 'check6', answerId: 'answer6', resetId: 'reset6', resultId: 'result6',
+          hints: [
+            [null, {t:'expr', s:'2×3'}, null, null, {t:'prop', s:'素数'}, {t:'given', s:'1'}],
+            [null, {t:'prop', s:'3の倍数'}, null, null, {t:'expr', s:'2×2'}, null],
+            [null, null, null, null, {t:'prop', s:'2の倍数'}, {t:'expr', s:'2×3'}],
+            [null, null, {t:'prop', s:'素数'}, {t:'prop', s:'3の倍数'}, {t:'prop', s:'奇数'}, {t:'prop', s:'2の倍数'}],
+            [null, {t:'prop', s:'奇数'}, {t:'expr', s:'2×3'}, null, {t:'given', s:'1'}, null],
+            [{t:'prop', s:'素数'}, null, null, null, null, null]
+          ],
+          solution: [
+            [2,6,4,5,3,1],
+            [1,3,5,6,4,2],
+            [5,4,3,1,2,6],
+            [6,1,2,3,5,4],
+            [4,5,6,2,1,3],
+            [3,2,1,4,6,5]
+          ]
+        },
+        p6b: {
+          size: 6, blockRows: 2, blockCols: 3,
+          boardId: 'board6b', padId: 'pad6b',
+          checkId: 'check6b', answerId: 'answer6b', resetId: 'reset6b', resultId: 'result6b',
+          hints: [
+            [null, null, {t:'prop', s:'奇数'}, {t:'given', s:'1'}, null, null],
+            [null, {t:'prop', s:'2の倍数'}, null, null, {t:'prop', s:'合成数'}, null],
+            [null, null, null, {t:'expr', s:'2×2'}, {t:'expr', s:'2×3'}, null],
+            [null, {t:'prop', s:'平方数'}, null, null, null, {t:'prop', s:'奇数'}],
+            [null, {t:'prop', s:'2の倍数'}, {t:'expr', s:'2×3'}, null, null, {t:'expr', s:'2×2'}],
+            [{t:'prop', s:'平方数'}, null, {t:'prop', s:'3の倍数'}, null, {t:'prop', s:'素数'}, null]
+          ],
+          solution: [
+            [4,3,5,1,2,6],
+            [2,6,1,5,4,3],
+            [3,5,2,4,6,1],
+            [6,1,4,2,3,5],
+            [5,2,6,3,1,4],
+            [1,4,3,6,5,2]
+          ]
+        },
+        p9: {
+          size: 9, blockRows: 3, blockCols: 3,
+          boardId: 'board9', padId: 'pad9',
+          checkId: 'check9', answerId: 'answer9', resetId: 'reset9', resultId: 'result9',
+          hints: [
+            [{t:'prop', s:'平方数'}, null, {t:'expr', s:'3×3'}, {t:'prop', s:'7の倍数'}, null, null, null, null, {t:'prop', s:'平方数'}],
+            [null, null, {t:'prop', s:'2の倍数'}, null, null, null, {t:'expr', s:'3×3'}, null, null],
+            [{t:'expr', s:'2×3'}, null, null, {t:'prop', s:'2の倍数'}, null, null, null, {t:'prop', s:'3の倍数'}, {t:'prop', s:'素数'}],
+            [null, {t:'expr', s:'2×3'}, null, null, {t:'prop', s:'素数'}, null, null, null, null],
+            [null, null, null, {t:'prop', s:'3の倍数'}, {t:'prop', s:'素数'}, {t:'expr', s:'2×2'}, null, {t:'prop', s:'5の倍数'}, {t:'prop', s:'平方数'}],
+            [{t:'prop', s:'素数'}, null, {t:'expr', s:'2×2×2'}, null, null, null, null, {t:'prop', s:'2の倍数'}, {t:'expr', s:'2×3'}],
+            [null, {t:'prop', s:'5の倍数'}, null, null, null, null, {t:'expr', s:'2×3'}, {t:'prop', s:'素数'}, null],
+            [{t:'expr', s:'2×2×2'}, {t:'expr', s:'3×3'}, null, {t:'prop', s:'素数'}, null, {t:'prop', s:'合成数'}, null, {t:'prop', s:'合成数'}, null],
+            [null, {t:'prop', s:'2の倍数'}, null, null, null, {t:'given', s:'1'}, {t:'prop', s:'3の倍数'}, null, {t:'expr', s:'3×3'}]
+          ],
+          solution: [
+            [1,8,9,7,3,2,5,6,4],
+            [3,7,2,4,6,5,9,1,8],
+            [6,4,5,8,1,9,2,3,7],
+            [2,6,4,1,5,8,7,9,3],
+            [9,3,7,6,2,4,8,5,1],
+            [5,1,8,3,9,7,4,2,6],
+            [4,5,1,9,8,3,6,7,2],
+            [8,9,3,2,7,6,1,4,5],
+            [7,2,6,5,4,1,3,8,9]
+          ]
+        }
+      };
+
+      function setupPuzzle(cfg) {
+        var size = cfg.size;
+        var board = document.getElementById(cfg.boardId);
+        var pad = document.getElementById(cfg.padId);
+        var result = document.getElementById(cfg.resultId);
+        var answerBtn = document.getElementById(cfg.answerId);
+        var values = [];   // ユーザー入力 (0 = 未入力)
+        var cells = [];    // 空きマスのDOM
+        var selected = null; // {r, c}
+        var showingAnswer = false;
+
+        for (var r = 0; r < size; r++) {
+          values.push(new Array(size).fill(0));
+          cells.push(new Array(size).fill(null));
+        }
+
+        // 盤面を作る
+        for (var r = 0; r < size; r++) {
+          for (var c = 0; c < size; c++) {
+            (function (r, c) {
+              var cell = document.createElement('div');
+              cell.className = 'cell';
+              cell.setAttribute('role', 'gridcell');
+              if ((c + 1) % cfg.blockCols === 0 && c !== size - 1) cell.classList.add('br');
+              if ((r + 1) % cfg.blockRows === 0 && r !== size - 1) cell.classList.add('bb');
+              if (c === size - 1) cell.classList.add('last-col');
+              if (r === size - 1) cell.classList.add('last-row');
+
+              var hint = cfg.hints[r][c];
+              if (hint) {
+                if (hint.t === 'given') {
+                  cell.classList.add('given');
+                  cell.textContent = hint.s;
+                  cell.setAttribute('aria-label', 'はじめから入っている数字 ' + hint.s);
+                } else {
+                  cell.classList.add('hint');
+                  if (hint.t === 'expr') cell.classList.add('expr');
+                  var span = document.createElement('span');
+                  span.className = 'hint-text' + (hint.s.length >= 4 ? ' long' : '');
+                  span.textContent = hint.s;
+                  cell.appendChild(span);
+                  cell.setAttribute('aria-label', 'ヒント：' + hint.s);
+                }
+              } else {
+                cell.classList.add('play');
+                cell.setAttribute('tabindex', '0');
+                var val = document.createElement('span');
+                val.className = 'val';
+                cell.appendChild(val);
+                cell.addEventListener('click', function () { select(r, c); });
+                cell.addEventListener('keydown', function (e) {
+                  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(r, c); }
+                  var n = parseInt(e.key, 10);
+                  if (n >= 1 && n <= size) { select(r, c); enter(n); }
+                  if (e.key === 'Backspace' || e.key === 'Delete') { select(r, c); enter(0); }
+                });
+                cells[r][c] = cell;
+              }
+              board.appendChild(cell);
+            })(r, c);
+          }
+        }
+
+        // 数字パッドを作る
+        for (var n = 1; n <= size; n++) {
+          (function (n) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = String(n);
+            b.setAttribute('aria-label', '数字 ' + n + ' を入力');
+            b.addEventListener('click', function () { enter(n); });
+            pad.appendChild(b);
+          })(n);
+        }
+        var erase = document.createElement('button');
+        erase.type = 'button';
+        erase.className = 'erase';
+        erase.textContent = '消す';
+        erase.addEventListener('click', function () { enter(0); });
+        pad.appendChild(erase);
+
+        function select(r, c) {
+          if (selected) {
+            var prev = cells[selected.r][selected.c];
+            if (prev) prev.classList.remove('selected');
+          }
+          selected = { r: r, c: c };
+          cells[r][c].classList.add('selected');
+        }
+
+        function clearMarks() {
+          for (var r = 0; r < size; r++) {
+            for (var c = 0; c < size; c++) {
+              if (cells[r][c]) cells[r][c].classList.remove('ok', 'ng');
+            }
+          }
+        }
+
+        function render() {
+          for (var r = 0; r < size; r++) {
+            for (var c = 0; c < size; c++) {
+              var cell = cells[r][c];
+              if (!cell) continue;
+              var val = cell.querySelector('.val');
+              if (showingAnswer) {
+                val.textContent = String(cfg.solution[r][c]);
+                cell.classList.add('showing-answer');
+              } else {
+                val.textContent = values[r][c] ? String(values[r][c]) : '';
+                cell.classList.remove('showing-answer');
+              }
+            }
+          }
+        }
+
+        function enter(n) {
+          if (showingAnswer) return;
+          if (!selected) {
+            result.textContent = 'まず、数字を入れたい白いマスをタップしてください。';
+            result.className = 'result part';
+            return;
+          }
+          values[selected.r][selected.c] = n;
+          clearMarks();
+          result.textContent = '';
+          result.className = 'result';
+          render();
+        }
+
+        document.getElementById(cfg.checkId).addEventListener('click', function () {
+          if (showingAnswer) {
+            result.textContent = 'こたえを表示中です。『こたえを見る』をもう一度押すと、自分の入力に戻ります。';
+            result.className = 'result part';
+            return;
+          }
+          var total = 0, correct = 0, filled = 0;
+          for (var r = 0; r < size; r++) {
+            for (var c = 0; c < size; c++) {
+              var cell = cells[r][c];
+              if (!cell) continue;
+              total++;
+              cell.classList.remove('ok', 'ng');
+              if (values[r][c] !== 0) {
+                filled++;
+                if (values[r][c] === cfg.solution[r][c]) { cell.classList.add('ok'); correct++; }
+                else { cell.classList.add('ng'); }
+              }
+            }
+          }
+          if (filled === 0) {
+            result.textContent = 'まだ数字が入っていません。白いマスに数字を入れてから押してください。';
+            result.className = 'result part';
+          } else if (correct === total) {
+            result.textContent = '全問正解！　お見事です。';
+            result.className = 'result good';
+          } else {
+            result.textContent = 'いま入っている ' + filled + ' マスのうち、正解は ' + correct + ' マスです。赤いマスを見直してみましょう。';
+            result.className = 'result part';
+          }
+        });
+
+        answerBtn.addEventListener('click', function () {
+          showingAnswer = !showingAnswer;
+          answerBtn.setAttribute('aria-pressed', showingAnswer ? 'true' : 'false');
+          answerBtn.textContent = showingAnswer ? 'こたえを隠す' : 'こたえを見る';
+          clearMarks();
+          result.textContent = showingAnswer ? 'こたえを表示しています。もう一度押すと、自分の入力に戻ります。' : '';
+          result.className = 'result part';
+          render();
+        });
+
+        document.getElementById(cfg.resetId).addEventListener('click', function () {
+          for (var r = 0; r < size; r++) values[r].fill(0);
+          showingAnswer = false;
+          answerBtn.setAttribute('aria-pressed', 'false');
+          answerBtn.textContent = 'こたえを見る';
+          clearMarks();
+          result.textContent = '';
+          result.className = 'result';
+          render();
+        });
+
+        render();
+      }
+
+      setupPuzzle(PUZZLES.p4);
+      setupPuzzle(PUZZLES.p6);
+      setupPuzzle(PUZZLES.p6b);
+      setupPuzzle(PUZZLES.p9);
+    </script>
+  </body>
+</html>
